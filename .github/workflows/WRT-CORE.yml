@@ -170,10 +170,14 @@ jobs:
       - name: Update Feeds
         run: |
           cd ./wrt/
+           # Honk feeds
+           grep -qxF 'src-git honk https://github.com/kenzok8/openwrt-honk' feeds.conf.default || echo 'src-git honk https://github.com/kenzok8/openwrt-honk' >> feeds.conf.default
 
+           grep -qxF 'src-git small https://github.com/kenzok8/small' feeds.conf.default || echo 'src-git small https://github.com/kenzok8/small' >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-
+          ./scripts/feeds install -a -p honk
+          ./scripts/feeds install -a -p small
       - name: Custom Packages
         run: |
           cd ./wrt/
