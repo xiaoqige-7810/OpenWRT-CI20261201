@@ -176,8 +176,7 @@ jobs:
            grep -qxF 'src-git small https://github.com/kenzok8/small' feeds.conf.default || echo 'src-git small https://github.com/kenzok8/small' >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-          ./scripts/feeds install -a -p honk
-          ./scripts/feeds install -a -p small
+
       - name: Custom Packages
         run: |
           cd ./wrt/
@@ -199,7 +198,27 @@ jobs:
           $GITHUB_WORKSPACE/Scripts/Settings.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
 
-          make defconfig -j$(nproc) && make clean -j$(nproc)
+          make defconfig -j$(nproc) || exit 1
+
+          # 检查 Honk / BTF 配置是否生效
+          for option in \
+              CONFIG_KERNEL_DEBUG_INFO \
+              CONFIG_KERNEL_DEBUG_INFO_BTF \
+              CONFIG_KERNEL_BPF \
+              CONFIG_KERNEL_BPF_SYSCALL \
+              CONFIG_PACKAGE_honk \
+              CONFIG_PACKAGE_luci-app-honk \
+              CONFIG_PACKAGE_kmod-sched-bpf
+          do
+               if ! grep -qx "${option}=y" .config; then
+                   echo "ERROR: ${option} 未启用或不存在"
+                   exit 1
+          fi
+       done
+
+       echo "Honk / BTF configuration check passed."
+
+       make clean -j$(nproc)
 
       - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
